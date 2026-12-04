@@ -1,0 +1,34 @@
+# Segredos
+.env
+*.env
+!.env.example
+.claude/settings.local.json
+*.pfx
+*.p12
+*.pem
+*.key
+credentials*.json
+token*.json
+
+# Sessao do navegador (cookies do gov.br/GERID)
+.sessao/
+storage_state*.json
+
+# Dados de clientes (LGPD) - nunca no repo publico
+saida/*
+!saida/.gitkeep
+clientes/
+downloads/
+*.pdf
+*.png
+*.jpg
+*.xlsx
+*.csv
+logs/
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
