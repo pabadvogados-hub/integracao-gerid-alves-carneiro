@@ -13,7 +13,7 @@ AGORA_SEMANA = datetime(2026, 12, 11, 18, 0)
 def _inserir(con, protocolo, servico, categoria, entrada, visto, prazo="", historico=()):
     dados = {"protocolo": protocolo, "servico": servico, "data_entrada": entrada, "prazo": prazo,
              "status": categoria}
-    con.execute("INSERT INTO requerimentos VALUES (?,?,?,?,?,?)",
+    con.execute("INSERT INTO requerimentos (protocolo, dados, categoria, status, visto_primeiro, visto_ultimo) VALUES (?,?,?,?,?,?)",
                 (protocolo, json.dumps(dados, ensure_ascii=False), categoria, categoria, visto, visto))
     for quando, de, para in historico:
         con.execute("INSERT INTO historico VALUES (?,?,?,?)", (quando, protocolo, de, para))

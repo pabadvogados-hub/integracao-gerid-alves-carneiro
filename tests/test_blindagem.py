@@ -150,9 +150,9 @@ def test_ler_por_api_recusa_escrita_antes_de_qualquer_rede():
 def test_clicar_seguro_recusa_botao_sem_texto_de_envio(navegador):
     from gerid.navegador import clicar_seguro
     pg = navegador.new_page()
-    pg.set_content('<form><button type="submit" id="b"></button></form>')
+    pg.set_content('<form><button type="submit"></button></form>')
     with pytest.raises(AcaoProibida):
-        clicar_seguro(pg.locator("#b"), TELAS)
+        clicar_seguro(pg.locator("form button"), TELAS)
     pg.close()
 
 

@@ -25,39 +25,104 @@ def _log() -> None:
         logging.StreamHandler(sys.stdout)])
 
 
+def _etapa(nome, func, *a, **kw):
+    """Etapa complementar: se falhar, registra e segue (nao derruba a leitura do dia)."""
+    try:
+        return func(*a, **kw)
+    except Exception as e:  # noqa: BLE001
+        logging.getLogger("gerid").warning("Etapa '%s' falhou: %s", nome, e)
+        return None
+
+
 def rodar(baixar_docs: bool, enviar_sistema: bool, headless: bool | None = None) -> int:
-    from . import estado, resumo, sincronizar
+    from . import estado, resumo, saude, sincronizar
     from .documentos import baixar
     from .extrator import ler_requerimentos
     from .navegador import SessaoExpirada, abrir
 
     log = logging.getLogger("gerid")
     telas = config.carregar_telas()
+    docs: dict[str, list[str]] = {}
+    analises: dict[str, dict] = {}
+
+    def falhou(motivo: str, codigo: int) -> int:
+        _etapa("saude", saude.registrar_execucao, False, motivo, 0)
+        _etapa("saude", lambda: saude.gravar(saude.avaliar()))
+        if enviar_sistema:
+            from .notificar import enviar_falha
+            _etapa("aviso de falha", lambda: log.info(enviar_falha(motivo)))
+        return codigo
+
     try:
         with abrir(telas, headless=headless) as (_ctx, pagina):
             reqs = ler_requerimentos(pagina, telas)
-            docs: dict[str, list[str]] = {}
             if baixar_docs:
                 alvo = [r for r in reqs if r.categoria in ("exigencia", "concedido", "indeferido")]
                 for r in alvo:
-                    docs[r.protocolo] = [p.name for p in baixar(pagina, r, telas)]
+                    docs[r.protocolo] = [p.name for p in (_etapa("documentos", baixar, pagina, r, telas) or [])]
+                from . import exigencias
+                analises = _etapa("exigencias", exigencias.processar, pagina, reqs, telas) or {}
+                for r in reqs:
+                    if r.protocolo in analises:
+                        _etapa("exigencias", exigencias.salvar_pacote, r, analises[r.protocolo])
             if getattr(pagina, "bloqueadas", None):
                 log.warning("Trava bloqueou %d requisicao(oes) - ver log", len(pagina.bloqueadas))
     except SessaoExpirada as e:
         log.error(str(e))
         aviso = config.PASTA_SAIDA / "SESSAO_EXPIRADA.txt"
         aviso.write_text(f"{datetime.now():%d/%m/%Y %H:%M} - {e}\n", encoding="utf-8")
-        return 2
+        return falhou(f"Login/sessao: {e}", 2)
+    except Exception as e:  # noqa: BLE001
+        log.exception("Leitura do GERID falhou")
+        return falhou(f"Leitura do GERID falhou: {e}", 4)
 
     if not reqs:
         log.error("Nenhum requerimento lido: NAO vou atualizar o sistema com lista vazia. Conferir telas.local.json")
-        return 3
+        return falhou("nenhum requerimento lido; conferir telas.local.json", 3)
     (config.PASTA_SAIDA / "SESSAO_EXPIRADA.txt").unlink(missing_ok=True)
     mudancas = estado.comparar_e_salvar(reqs)
     md, csv = resumo.salvar(reqs, mudancas)
     log.info("Resumo: %s | Planilha: %s", md, csv)
+    _etapa("saude", saude.registrar_execucao, True, "", len(reqs))
+
+    # Complementos (so preparam arquivos para revisao humana; nada e enviado a cliente)
+    from . import agenda, cartas, mensagens_cliente, painel, recursos
+    minutas = _etapa("recursos", recursos.preparar, reqs) or []
+    rascunhos = _etapa("mensagens", mensagens_cliente.gerar, mudancas) or []
+    if rascunhos:
+        _etapa("mensagens", mensagens_cliente.salvar, rascunhos)
+    extras_agenda = [{"id": f"{m['protocolo']}-recurso", "titulo": f"INSS recurso - {m['protocolo']}",
+                      "data": m["prazo_recurso"], "descricao": "Prazo de recurso (conferir)"}
+                     for m in minutas if m.get("prazo_recurso")]
+    _etapa("agenda", agenda.gerar, reqs, extras_agenda)
+    _etapa("painel", painel.gerar)
+    leituras_cartas = {}
+    for r in reqs:
+        if r.categoria in ("concedido", "indeferido", "exigencia") and docs.get(r.protocolo):
+            leituras_cartas[r.protocolo] = _etapa("cartas", cartas.ler_requerimento, r)
+
     if enviar_sistema:
-        log.info(sincronizar.enviar(sincronizar.montar_lote(reqs, mudancas, docs)))
+        lote = sincronizar.montar_lote(reqs, mudancas, docs)
+        campos_ia = ("resumo", "risco", "quem_providencia", "documentos_pedidos", "prazo_citado")
+        for item in lote["requerimentos"]:
+            a = analises.get(item["protocolo"])
+            if a:
+                item["analise_exigencia"] = {k: a.get(k) for k in campos_ia}
+            c = leituras_cartas.get(item["protocolo"])
+            if c:
+                item["carta"] = {k: c.get(k) for k in ("nb", "especie", "der", "dib", "rmi", "motivo_indeferimento", "pericia")}
+        lote["recursos"] = [{k: m.get(k) for k in ("protocolo", "prazo_recurso", "estimado")} for m in minutas]
+        lote["rascunhos_cliente"] = [{k: m.get(k) for k in ("protocolo", "evento", "texto")} for m in rascunhos]
+        from . import processos
+        dados_proc = _etapa("processos judiciais", processos.atualizar) or {}
+        lote["processos"] = dados_proc.get("processos", [])
+        lote["novidades_processos"] = dados_proc.get("novidades", [])
+        lote["saude"] = _etapa("saude", saude.avaliar) or {}
+        log.info(sincronizar.enviar(lote))
+        from .notificar import enviar, montar_aviso_curto
+        _etapa("aviso", lambda: log.info(enviar(montar_aviso_curto(reqs, mudancas),
+                                               f"GERID: resumo de {datetime.now():%d/%m/%Y}")))
+    _etapa("saude", lambda: saude.gravar(saude.avaliar()))
     return 0
 
 
