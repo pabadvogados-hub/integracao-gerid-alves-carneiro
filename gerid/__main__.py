@@ -1,5 +1,6 @@
 """Comandos:
-  python -m gerid login       primeiro login (gov.br + 2 fatores), salva a sessao
+  python -m gerid pin         guarda o PIN do token A3 no Gerenciador de Credenciais do Windows
+  python -m gerid login       testa o login com o certificado A3 (navegador visivel)
   python -m gerid mapear      sessao com a advogada para o robo aprender as telas
   python -m gerid diario      ROTINA DO DIA: le tudo, baixa documentos, gera resumo e atualiza o sistema
   python -m gerid consultar   so le e gera o resumo (sem baixar, sem enviar)
@@ -87,10 +88,13 @@ def main() -> int:
     except Exception:
         pass
     ap = argparse.ArgumentParser(prog="gerid", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("comando", choices=["login", "mapear", "diario", "consultar", "reenviar", "demo"])
+    ap.add_argument("comando", choices=["pin", "login", "mapear", "diario", "consultar", "reenviar", "demo"])
     ap.add_argument("--sem-docs", action="store_true", help="diario sem baixar documentos")
     ap.add_argument("--ver", action="store_true", help="mostra o navegador")
     a = ap.parse_args()
+    if a.comando == "pin":
+        from .certificado import salvar_pin
+        return salvar_pin() or 0
     if a.comando == "login":
         from .login import main as m
         return m() or 0

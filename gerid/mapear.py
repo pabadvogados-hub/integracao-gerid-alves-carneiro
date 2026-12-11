@@ -42,7 +42,7 @@ JS_TELA = """
 
 def main() -> None:
     if not config.ARQ_SESSAO.exists():
-        raise SystemExit("Rode antes: python -m gerid login")
+        raise SystemExit("Rode antes: python -m gerid login  (com certificado: entra sozinho e salva a sessao)")
     config.garantir_pastas()
     telas_vistas: dict[str, dict] = {}
     apis: dict[str, dict] = {}
@@ -88,7 +88,7 @@ def main() -> None:
         print(f"  api : {chave}")
 
     with sync_playwright() as p:
-        nav = p.chromium.launch(headless=False)
+        nav = p.chromium.launch(headless=False, channel=config.NAVEGADOR_CANAL)
         ctx = nav.new_context(storage_state=str(config.ARQ_SESSAO), locale="pt-BR")
         pagina = ctx.new_page()
         pagina.on("response", anotar_resposta)

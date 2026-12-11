@@ -135,3 +135,19 @@ def test_trava_recusa_clique_de_protocolo(pagina):
     with pytest.raises(AcaoProibida):
         clicar_seguro(pagina.locator("#cumprir"), TELAS)
     assert pagina.evaluate("window.protocolou === undefined")
+
+
+def test_janela_pin_e_escape():
+    from gerid.certificado import _escapar, eh_janela_de_pin
+    assert eh_janela_de_pin("Token Logon")
+    assert eh_janela_de_pin("SafeNet Authentication Client")
+    assert eh_janela_de_pin("Segurança do Windows")
+    assert eh_janela_de_pin("Digite o PIN")
+    assert not eh_janela_de_pin("Documento - Bloco de Notas")
+    assert not eh_janela_de_pin("")
+    assert _escapar("12+3(4)") == "12{+}3{(}4{)}"
+
+
+def test_login_trava_libera_fluxo_govbr():
+    assert _permitido("POST", "https://certificado.sso.acesso.gov.br/login", [])
+    assert _permitido("POST", "https://atendimento.inss.gov.br/api/auth/callback", [])

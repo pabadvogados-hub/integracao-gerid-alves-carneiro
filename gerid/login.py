@@ -15,6 +15,8 @@ def main(espera_max_s: int = 600) -> None:
     if not config.GERID_URL:
         raise SystemExit("Preencha GERID_URL no .env")
     config.garantir_pastas()
+    if config.LOGIN_MODO == "certificado":
+        return testar_certificado()
     host_sistema = urlparse(config.GERID_URL).hostname or ""
     with sync_playwright() as p:
         nav = p.chromium.launch(headless=False)
@@ -38,6 +40,23 @@ def main(espera_max_s: int = 600) -> None:
         ctx.storage_state(path=str(config.ARQ_SESSAO))
         nav.close()
     print(f"Sessao salva em {config.ARQ_SESSAO}")
+
+
+def testar_certificado() -> None:
+    """Teste do login automatico com o A3, com o navegador visivel."""
+    import logging
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    from .certificado import logar
+    with sync_playwright() as p:
+        nav = p.chromium.launch(headless=False, channel=config.NAVEGADOR_CANAL)
+        ctx = nav.new_context(locale="pt-BR", timezone_id="America/Sao_Paulo")
+        pagina = ctx.new_page()
+        pagina.goto(config.GERID_URL)
+        logar(pagina)
+        ctx.storage_state(path=str(config.ARQ_SESSAO))
+        print(f"Login por certificado OK. Pagina: {pagina.url}")
+        pagina.wait_for_timeout(5000)
+        nav.close()
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ Ele também baixa as comunicações e os documentos para a pasta do cliente e ge
 
 ## O que acontece todo dia (`python -m gerid diario`)
 
-1. Abre o GERID com a sessão salva da advogada, sem mostrar a janela
+1. Abre o GERID e, se a sessão tiver caído, **entra sozinho com o certificado A3**
 2. Lê **todos** os requerimentos: protocolo, requerente, serviço, status, datas e prazo
 3. Classifica cada um: exigência, em análise, concedido, indeferido, cancelado ou concluído
 4. Calcula o prazo da exigência. Usa o prazo da tela e, quando ele não aparece, estima 30 dias da última movimentação, com a marca "estimado"
@@ -20,14 +20,25 @@ Ele também baixa as comunicações e os documentos para a pasta do cliente e ge
 
 Se a sessão do gov.br expirar, nada é apagado nem enviado vazio. O robô cria `saida/SESSAO_EXPIRADA.txt`, e basta rodar `python -m gerid login` de novo.
 
-## Implantação (uma vez, no PC do escritório)
+## Login com certificado A3
+
+O robô entra **sozinho** no gov.br com o certificado A3 da advogada, sem código no celular:
+1. Clica em "Seu certificado digital" no gov.br
+2. O Chrome escolhe o certificado certo (política criada por `configurar_certificado.ps1`)
+3. Quando o driver do token abre a janela do PIN, o robô digita o PIN, que fica guardado no Gerenciador de Credenciais do Windows
+
+Requisitos: rodar no **PC onde o token fica espetado**, com o driver do token e o Google Chrome instalados e o usuário do Windows logado.
+A janela do navegador abre fora da tela. Se algo falhar, o robô grava `saida/SESSAO_EXPIRADA.txt` com o motivo.
+
+## Implantação (uma vez, no PC do escritório, com o token espetado)
 
 ```bash
 pip install -r requirements.txt
-playwright install chromium
 copy .env.example .env           # preencher GERID_URL, PASTA_CLIENTES, SISTEMA_URL/TOKEN
 python -m gerid demo             # vê o resumo com dados de exemplo (sem INSS)
-python -m gerid login            # a advogada entra com gov.br + 2 fatores
+powershell -ExecutionPolicy Bypass -File configurar_certificado.ps1   # escolhe o certificado da advogada
+python -m gerid pin              # guarda o PIN do token (Gerenciador de Credenciais do Windows)
+python -m gerid login            # testa o login com o A3 (navegador visível) e salva a sessão
 python -m gerid mapear           # sessão com a advogada: o robô aprende as telas (ver docs/MAPA_TELAS.md)
 python -m gerid consultar --ver  # primeira leitura assistida (sem enviar ao sistema)
 python -m gerid diario --ver     # rotina completa assistida

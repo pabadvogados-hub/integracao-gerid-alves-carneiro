@@ -38,7 +38,7 @@ def _permitido(metodo: str, url: str, permitidos: list[str]) -> bool:
     if caiu_no_login(url):
         return True  # fluxo do proprio gov.br
     u = url.lower()
-    if any(p in u for p in ("/token", "/oauth", "/auth/", "/refresh", "/sso")):
+    if any(p in u for p in ("/token", "/oauth", "/auth/", "/refresh", "/sso", "/login", "/callback", "/logon")):
         return True
     return any(p and p.lower() in u for p in permitidos)
 
@@ -46,16 +46,22 @@ def _permitido(metodo: str, url: str, permitidos: list[str]) -> bool:
 @contextmanager
 def abrir(telas: dict, headless: bool | None = None, travar: bool = True):
     """Contexto com (contexto, pagina). Exige sessao salva."""
-    if not config.ARQ_SESSAO.exists():
+    por_certificado = config.LOGIN_MODO == "certificado"
+    if not por_certificado and not config.ARQ_SESSAO.exists():
         raise SessaoExpirada("Nenhuma sessao salva. Rode: python -m gerid login")
     if headless is None:
         headless = not config.MOSTRAR_NAVEGADOR
+    args: list[str] = []
+    if por_certificado:
+        from .certificado import argumentos_chrome
+        headless, args = False, argumentos_chrome()  # certificado A3 precisa de janela (fica fora da tela)
     permitidos = telas.get("seguranca", {}).get("posts_de_consulta", [])
     bloqueadas: list[str] = []
 
     with sync_playwright() as p:
-        nav = p.chromium.launch(headless=headless)
-        ctx = nav.new_context(storage_state=str(config.ARQ_SESSAO), accept_downloads=True,
+        nav = p.chromium.launch(headless=headless, channel=config.NAVEGADOR_CANAL, args=args)
+        estado = str(config.ARQ_SESSAO) if config.ARQ_SESSAO.exists() else None
+        ctx = nav.new_context(storage_state=estado, accept_downloads=True,
                               locale="pt-BR", timezone_id="America/Sao_Paulo")
         if travar:
             def _rota(route, request):
@@ -68,12 +74,25 @@ def abrir(telas: dict, headless: bool | None = None, travar: bool = True):
         pagina = ctx.new_page()
         pagina.bloqueadas = bloqueadas  # type: ignore[attr-defined]
         try:
+            if por_certificado and config.GERID_URL:
+                entrar(pagina)
             yield ctx, pagina
             # renova a sessao salva (cookies atualizados estendem a validade)
             if not caiu_no_login(pagina.url):
                 ctx.storage_state(path=str(config.ARQ_SESSAO))
         finally:
             nav.close()
+
+
+def entrar(pagina: Page) -> None:
+    """Abre o GERID; se a sessao caiu e o modo e certificado, loga sozinho com o A3."""
+    pagina.goto(config.GERID_URL, wait_until="domcontentloaded", timeout=45000)
+    try:
+        pagina.wait_for_load_state("networkidle", timeout=10000)
+    except Exception:
+        pass
+    from .certificado import logar
+    logar(pagina)
 
 
 def ir(pagina: Page, url: str, espera: str | None = None, timeout: int = 45000) -> None:
@@ -83,7 +102,12 @@ def ir(pagina: Page, url: str, espera: str | None = None, timeout: int = 45000) 
     except Exception:
         pass
     if caiu_no_login(pagina.url):
-        raise SessaoExpirada("A sessao do gov.br expirou. Rode: python -m gerid login")
+        if config.LOGIN_MODO == "certificado":
+            from .certificado import logar
+            logar(pagina)
+            pagina.goto(url, wait_until="domcontentloaded", timeout=timeout)
+        else:
+            raise SessaoExpirada("A sessao do gov.br expirou. Rode: python -m gerid login")
     if espera:
         pagina.wait_for_selector(espera, timeout=timeout)
 

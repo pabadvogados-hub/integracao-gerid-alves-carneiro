@@ -23,6 +23,10 @@ PASTA_CLIENTES = os.getenv("PASTA_CLIENTES", "").strip()
 MOSTRAR_NAVEGADOR = os.getenv("MOSTRAR_NAVEGADOR", "true").lower() in ("1", "true", "sim", "yes")
 PRAZO_EXIGENCIA_DIAS = int(os.getenv("PRAZO_EXIGENCIA_DIAS", "30"))
 ALERTA_DIAS = int(os.getenv("ALERTA_DIAS", "5"))
+# "certificado" = gov.br com certificado A3 (login sozinho todo dia) | "govbr" = senha + 2 fatores (manual)
+LOGIN_MODO = os.getenv("LOGIN_MODO", "certificado").strip().lower()
+# Chrome instalado (usa o repositorio de certificados do Windows, onde o A3 aparece)
+NAVEGADOR_CANAL = os.getenv("NAVEGADOR_CANAL", "chrome").strip() or None
 
 # Hosts de login (gov.br). Se a pagina cair aqui, a sessao expirou.
 HOSTS_LOGIN = ("sso.acesso.gov.br", "acesso.gov.br", "sso.staging.acesso.gov.br")
