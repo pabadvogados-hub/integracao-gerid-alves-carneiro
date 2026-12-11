@@ -1,0 +1,13 @@
+{
+  "_leia": "Textos dos rascunhos de WhatsApp ao segurado. Edite aqui (sem mexer no codigo). Campos disponiveis: {saudacao} {servico_txt} {protocolo} {dias} {data_pericia} {hora_txt} {local_txt}. Nada e enviado automaticamente: a equipe revisa e envia.",
+  "analise_longa_dias": 90,
+  "eventos": {
+    "protocolado": "{saudacao} Seu pedido{servico_txt} foi protocolado no INSS (protocolo {protocolo}). Agora ele entra na fila de análise. Não se preocupe: a gente acompanha e avisa você de cada novidade.",
+    "analise_longa": "{saudacao} Passando para dar uma notícia: seu pedido{servico_txt} (protocolo {protocolo}) segue em análise no INSS há {dias} dias. Sabemos que essa espera cansa, e infelizmente é comum nos pedidos ao INSS. Continuamos acompanhando de perto e avisamos assim que houver movimento. Por enquanto, não precisa fazer nada.",
+    "pericia_com_data": "{saudacao} Boa notícia para acompanhar: o INSS marcou a perícia{servico_txt} (protocolo {protocolo}) para o dia {data_pericia}{hora_txt}{local_txt}. Guarde essa data. Se não conseguir ir ou tiver qualquer dúvida, nos avise com antecedência, por favor.",
+    "pericia_sem_data": "{saudacao} Seu pedido{servico_txt} (protocolo {protocolo}) entrou na etapa de perícia. Assim que a data e o local aparecerem no sistema do INSS, a gente avisa você. Se receber alguma carta ou convocação, nos mande uma foto logo.",
+    "concedido": "{saudacao} Parabéns! O INSS aprovou o seu pedido{servico_txt} (protocolo {protocolo}). O próximo passo é aguardar o primeiro pagamento. Quando ele começar, a gente confere com você o valor e as datas. Por enquanto, não precisa fazer nada.",
+    "indeferido": "{saudacao} Infelizmente o INSS não aceitou o seu pedido{servico_txt} (protocolo {protocolo}) desta vez. Isso não quer dizer que o caso acabou. A Dra. Fabiana vai analisar o melhor caminho com você e entrar em contato em breve.",
+    "cancelado": "{saudacao} O seu pedido{servico_txt} (protocolo {protocolo}) aparece como cancelado no sistema do INSS. Queremos entender o que aconteceu e ver o próximo passo com você. Pode nos chamar para conversarmos."
+  }
+}

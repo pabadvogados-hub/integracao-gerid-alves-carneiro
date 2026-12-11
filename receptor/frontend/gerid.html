@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GERID (INSS)</title>
+<style>
+  :root {
+    --fundo: #f5f5f3;
+    --painel: #ffffff;
+    --texto: #1f1f1d;
+    --suave: #6a6a65;
+    --linha: #dcdcd6;
+    --destaque: #2b3a4a;
+    --alerta: #8e2b1f;
+    --alerta-fundo: #f7e7e4;
+    --ok: #2e6b3a;
+    --ok-fundo: #e6f0e8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--fundo);
+    color: var(--texto);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+  header.topo { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0; font-weight: 600; color: var(--destaque); }
+  h2 { font-size: 15px; margin: 0 0 10px; font-weight: 600; color: var(--destaque); }
+  .suave { color: var(--suave); }
+  .selo { display: inline-block; padding: 4px 10px; border: 1px solid var(--linha); border-radius: 4px; background: var(--painel); font-size: 13px; }
+  .selo.ok { color: var(--ok); background: var(--ok-fundo); border-color: transparent; }
+  .selo.atraso { color: var(--alerta); background: var(--alerta-fundo); border-color: transparent; }
+  .painel { background: var(--painel); border: 1px solid var(--linha); border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card { background: var(--painel); border: 1px solid var(--linha); border-radius: 6px; padding: 14px; }
+  .card .numero { font-size: 26px; font-weight: 600; color: var(--destaque); }
+  .card .rotulo { color: var(--suave); font-size: 13px; }
+  .card.alerta .numero { color: var(--alerta); }
+  .urgentes { border-left: 4px solid var(--alerta); }
+  .urgentes .vazio { color: var(--suave); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--suave); font-weight: 600; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: #fafaf8; }
+  tr.linha-urgente td:first-child { box-shadow: inset 3px 0 0 var(--alerta); }
+  .tabela-wrap { overflow-x: auto; }
+  .prazo-vencido { color: var(--alerta); font-weight: 600; }
+  .filtros { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 12px; }
+  .filtros label { color: var(--suave); font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
+  input[type="text"], select, input[type="number"] {
+    font: inherit; padding: 6px 8px; border: 1px solid var(--linha); border-radius: 4px; background: #fff; color: var(--texto);
+  }
+  input[type="number"] { width: 70px; }
+  input[type="text"] { min-width: 220px; }
+  .detalhe dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 12px; }
+  .detalhe dt { color: var(--suave); }
+  .detalhe dd { margin: 0; }
+  .historico li { margin-bottom: 4px; }
+  .fechar { font: inherit; background: none; border: 1px solid var(--linha); border-radius: 4px; padding: 4px 10px; cursor: pointer; color: var(--texto); }
+  .aviso { padding: 14px; }
+  .oculto { display: none !important; }
+  @media (max-width: 640px) {
+    main { padding: 16px 16px 40px; }
+    input[type="text"] { min-width: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="topo">
+    <div>
+      <h1>GERID (INSS)</h1>
+      <div class="suave">Requerimentos lidos do GERID pelo robô de leitura diária</div>
+    </div>
+    <span id="selo-leitura" class="selo">Carregando...</span>
+  </header>
+
+  <section id="aviso-login" class="painel aviso oculto">
+    Não foi possível carregar. Entre no sistema neste mesmo navegador e abra esta página de novo.
+  </section>
+
+  <section id="conteudo">
+    <div class="cards" id="cards"></div>
+
+    <section class="painel urgentes">
+      <h2 id="titulo-urgentes">Exigências com prazo próximo</h2>
+      <div id="lista-urgentes"></div>
+    </section>
+
+    <section class="painel">
+      <h2>Requerimentos</h2>
+      <div class="filtros">
+        <select id="f-cat" aria-label="Categoria">
+          <option value="">Todas as categorias</option>
+          <option value="exigencia">Exigência</option>
+          <option value="analise">Em análise</option>
+          <option value="concedido">Concedido</option>
+          <option value="indeferido">Indeferido</option>
+          <option value="cancelado">Cancelado</option>
+          <option value="concluido">Concluído</option>
+          <option value="outro">Outro</option>
+        </select>
+        <input type="text" id="f-busca" placeholder="Protocolo, requerente, CPF ou serviço" aria-label="Busca">
+        <label><input type="checkbox" id="f-venc"> Só exigências vencendo em até
+          <input type="number" id="f-dias" min="0" max="365" value="5" aria-label="Dias"> dias</label>
+        <label><input type="checkbox" id="f-sumidos"> Mostrar sumidos</label>
+      </div>
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Protocolo</th><th>Requerente</th><th>Serviço</th><th>Status</th>
+              <th>Categoria</th><th>Prazo</th><th>Última atualização</th>
+            </tr>
+          </thead>
+          <tbody id="corpo-tabela"></tbody>
+        </table>
+      </div>
+      <div id="rodape-tabela" class="suave" style="margin-top:8px"></div>
+    </section>
+
+    <section id="detalhe" class="painel detalhe oculto"></section>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var TOKEN = "";
+  try { TOKEN = localStorage.getItem("esc_token") || ""; } catch (e) { TOKEN = ""; }
+
+  var ROTULOS = {
+    exigencia: "Exigência", analise: "Em análise", concedido: "Concedido", indeferido: "Indeferido",
+    cancelado: "Cancelado", concluido: "Concluído", outro: "Outro", desconhecido: "Desconhecido"
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function el(tag, texto, classe) {
+    var n = document.createElement(tag);
+    if (texto !== undefined && texto !== null) n.textContent = String(texto);
+    if (classe) n.className = classe;
+    return n;
+  }
+
+  function semValor(v) { return (v === undefined || v === null || v === "") ? "-" : v; }
+
+  function dataHora(iso) {
+    if (!iso) return "-";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "-";
+    return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function textoDias(dias) {
+    if (dias === null || dias === undefined) return "";
+    if (dias === 0) return "vence hoje";
+    if (dias > 0) return "vence em " + dias + (dias === 1 ? " dia" : " dias");
+    var a = -dias;
+    return "vencido há " + a + (a === 1 ? " dia" : " dias");
+  }
+
+  function api(caminho) {
+    if (!TOKEN) return Promise.reject(new Error("sem-login"));
+    return fetch(caminho, { headers: { "Authorization": "Bearer " + TOKEN } }).then(function (r) {
+      if (r.status === 401) throw new Error("sem-login");
+      if (!r.ok) throw new Error("Erro " + r.status + " ao consultar o sistema.");
+      return r.json();
+    });
+  }
+
+  function mostrarErro(msg) {
+    var a = $("aviso-login");
+    a.textContent = msg;
+    a.classList.remove("oculto");
+    $("conteudo").classList.add("oculto");
+  }
+
+  function renderCards(r) {
+    var pc = r.por_categoria || {};
+    var outros = (pc.cancelado || 0) + (pc.concluido || 0) + (pc.outro || 0) + (pc.desconhecido || 0);
+    var itens = [
+      ["Exigências", pc.exigencia || 0, true],
+      ["Em análise", pc.analise || 0, false],
+      ["Concedidos", pc.concedido || 0, false],
+      ["Indeferidos", pc.indeferido || 0, false],
+      ["Outros", outros, false]
+    ];
+    var box = $("cards");
+    box.textContent = "";
+    itens.forEach(function (it) {
+      var c = el("div", null, "card" + (it[2] && it[1] > 0 ? " alerta" : ""));
+      c.appendChild(el("div", it[1], "numero"));
+      c.appendChild(el("div", it[0], "rotulo"));
+      box.appendChild(c);
+    });
+  }
+
+  function renderSelo(r) {
+    var s = $("selo-leitura");
+    var ok = r.ultima_leitura_ok;
+    s.className = "selo " + (r.atrasada ? "atraso" : "ok");
+    if (!ok) {
+      s.textContent = "Nenhuma leitura concluída ainda";
+      return;
+    }
+    var txt = "Última leitura: " + dataHora(ok.lido_em);
+    txt += r.atrasada ? " (atrasada)" : " (em dia)";
+    s.textContent = txt;
+    var ult = r.ultima_leitura;
+    if (ult && !ult.ok) {
+      s.textContent += " | tentativa sem alterações em " + dataHora(ult.recebido_em);
+    }
+  }
+
+  function renderUrgentes(r) {
+    var box = $("lista-urgentes");
+    box.textContent = "";
+    $("titulo-urgentes").textContent = "Exigências com prazo em até " + r.urgentes_dias + " dias";
+    if (!r.urgentes || r.urgentes.length === 0) {
+      box.appendChild(el("div", "Nenhuma exigência com prazo próximo.", "vazio"));
+      return;
+    }
+    var t = el("table");
+    var thead = el("thead");
+    var tr0 = el("tr");
+    ["Protocolo", "Requerente", "Serviço", "Prazo", ""].forEach(function (h) { tr0.appendChild(el("th", h)); });
+    thead.appendChild(tr0);
+    t.appendChild(thead);
+    var tb = el("tbody");
+    r.urgentes.forEach(function (u) {
+      var tr = el("tr");
+      tr.style.cursor = "pointer";
+      tr.addEventListener("click", function () { abrirDetalhe(u.protocolo); });
+      tr.appendChild(el("td", semValor(u.protocolo)));
+      tr.appendChild(el("td", semValor(u.requerente)));
+      tr.appendChild(el("td", semValor(u.servico)));
+      var tdPrazo = el("td", (u.prazo || "-") + (u.prazo_estimado ? " (estimado)" : ""));
+      if (u.dias_para_prazo !== null && u.dias_para_prazo < 0) tdPrazo.className = "prazo-vencido";
+      tr.appendChild(tdPrazo);
+      tr.appendChild(el("td", textoDias(u.dias_para_prazo)));
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    box.appendChild(t);
+  }
+
+  function carregarResumo() {
+    return api("/api/gerid/resumo").then(function (r) {
+      renderSelo(r);
+      renderCards(r);
+      renderUrgentes(r);
+    });
+  }
+
+  function montarQuery() {
+    var p = [];
+    var cat = $("f-cat").value;
+    if (cat) p.push("categoria=" + encodeURIComponent(cat));
+    var busca = $("f-busca").value.trim();
+    if (busca) p.push("busca=" + encodeURIComponent(busca));
+    if ($("f-venc").checked) {
+      var dias = parseInt($("f-dias").value, 10);
+      if (isNaN(dias) || dias < 0) dias = 5;
+      p.push("vencendo_em=" + dias);
+    }
+    if ($("f-sumidos").checked) p.push("incluir_sumidos=true");
+    return p.join("&");
+  }
+
+  function carregarTabela() {
+    var q = montarQuery();
+    return api("/api/gerid/requerimentos" + (q ? "?" + q : "")).then(function (r) {
+      var corpo = $("corpo-tabela");
+      corpo.textContent = "";
+      r.itens.forEach(function (it) {
+        var tr = el("tr", null, it.urgente ? "linha-urgente" : "");
+        tr.addEventListener("click", function () { abrirDetalhe(it.protocolo); });
+        tr.appendChild(el("td", semValor(it.protocolo)));
+        tr.appendChild(el("td", semValor(it.requerente)));
+        tr.appendChild(el("td", semValor(it.servico)));
+        tr.appendChild(el("td", semValor(it.status)));
+        tr.appendChild(el("td", ROTULOS[it.categoria] || it.categoria));
+        var tdPrazo = el("td", it.prazo ? (it.prazo + (it.prazo_estimado ? " (estimado)" : "")) : "-");
+        if (it.dias_para_prazo !== null && it.dias_para_prazo < 0) tdPrazo.className = "prazo-vencido";
+        tr.appendChild(tdPrazo);
+        tr.appendChild(el("td", semValor(it.ultima_atualizacao)));
+        if (it.sumiu_em) tr.style.opacity = "0.6";
+        corpo.appendChild(tr);
+      });
+      $("rodape-tabela").textContent = r.itens.length + " de " + r.total + " requerimento(s) exibido(s).";
+    });
+  }
+
+  function abrirDetalhe(protocolo) {
+    api("/api/gerid/requerimentos/" + encodeURIComponent(protocolo)).then(function (d) {
+      var box = $("detalhe");
+      box.textContent = "";
+      var head = el("div");
+      head.style.display = "flex";
+      head.style.justifyContent = "space-between";
+      head.style.alignItems = "center";
+      head.appendChild(el("h2", "Protocolo " + d.protocolo));
+      var fechar = el("button", "Fechar", "fechar");
+      fechar.type = "button";
+      fechar.addEventListener("click", function () { box.classList.add("oculto"); });
+      head.appendChild(fechar);
+      box.appendChild(head);
+
+      var dl = el("dl");
+      var campos = [
+        ["Requerente", d.requerente], ["CPF", d.cpf], ["Serviço", d.servico], ["Status", d.status],
+        ["Categoria", ROTULOS[d.categoria] || d.categoria], ["Data de entrada", d.data_entrada],
+        ["Última atualização", d.ultima_atualizacao],
+        ["Prazo", d.prazo ? (d.prazo + (d.prazo_estimado ? " (estimado)" : "")) : null],
+        ["Unidade", d.unidade], ["Visto na última leitura", dataHora(d.visto_em)],
+        ["Sumiu do GERID em", d.sumiu_em ? dataHora(d.sumiu_em) : null]
+      ];
+      campos.forEach(function (c) {
+        dl.appendChild(el("dt", c[0]));
+        dl.appendChild(el("dd", semValor(c[1])));
+      });
+      box.appendChild(dl);
+
+      box.appendChild(el("h2", "Documentos"));
+      if (d.documentos && d.documentos.length) {
+        var ul = el("ul");
+        d.documentos.forEach(function (n) { ul.appendChild(el("li", n)); });
+        box.appendChild(ul);
+      } else {
+        box.appendChild(el("div", "Nenhum documento baixado.", "suave"));
+      }
+
+      box.appendChild(el("h2", "Histórico de status"));
+      if (d.historico && d.historico.length) {
+        var lista = el("ul", null, "historico");
+        d.historico.forEach(function (h) {
+          lista.appendChild(el("li", dataHora(h.ocorrido_em) + ": " + semValor(h.de) + " para " + semValor(h.para)));
+        });
+        box.appendChild(lista);
+      } else {
+        box.appendChild(el("div", "Sem mudanças de status registradas.", "suave"));
+      }
+      box.classList.remove("oculto");
+      box.scrollIntoView({ behavior: "smooth", block: "start" });
+    }).catch(function (e) {
+      if (e.message === "sem-login") mostrarErro("Sessão expirada. Entre no sistema de novo.");
+      else mostrarErro(e.message);
+    });
+  }
+
+  var tempo = null;
+  $("f-busca").addEventListener("input", function () {
+    clearTimeout(tempo);
+    tempo = setTimeout(function () { carregarTabela().catch(tratarErro); }, 300);
+  });
+  ["f-cat", "f-venc", "f-dias", "f-sumidos"].forEach(function (id) {
+    $(id).addEventListener("change", function () { carregarTabela().catch(tratarErro); });
+  });
+
+  function tratarErro(e) {
+    if (e && e.message === "sem-login") mostrarErro("Sessão expirada ou não encontrada. Entre no sistema neste navegador e abra esta página de novo.");
+    else mostrarErro((e && e.message) || "Erro ao consultar o sistema.");
+  }
+
+  if (!TOKEN) {
+    mostrarErro("Entre no sistema neste mesmo navegador para ver os dados do GERID.");
+    $("selo-leitura").textContent = "Sem login";
+  } else {
+    Promise.all([carregarResumo(), carregarTabela()]).catch(tratarErro);
+  }
+})();
+</script>
+</body>
+</html>

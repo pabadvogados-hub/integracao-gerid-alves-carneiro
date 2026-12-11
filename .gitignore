@@ -37,3 +37,6 @@ venv/
 telas.local.json
 .dados/
 .pytest_cache/
+
+# Lista de processos dos clientes (numeros reais)
+processos.txt

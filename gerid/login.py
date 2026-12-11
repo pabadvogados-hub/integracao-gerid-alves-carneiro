@@ -47,16 +47,24 @@ def testar_certificado() -> None:
     import logging
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     from .certificado import logar
+    from .navegador import SessaoExpirada, ir_goto, url_de_sistema
     with sync_playwright() as p:
         nav = p.chromium.launch(headless=False, channel=config.NAVEGADOR_CANAL)
-        ctx = nav.new_context(locale="pt-BR", timezone_id="America/Sao_Paulo")
-        pagina = ctx.new_page()
-        pagina.goto(config.GERID_URL)
-        logar(pagina)
-        ctx.storage_state(path=str(config.ARQ_SESSAO))
-        print(f"Login por certificado OK. Pagina: {pagina.url}")
-        pagina.wait_for_timeout(5000)
-        nav.close()
+        try:
+            ctx = nav.new_context(locale="pt-BR", timezone_id="America/Sao_Paulo")
+            pagina = ctx.new_page()
+            ir_goto(pagina, config.GERID_URL)
+            logar(pagina)
+            if not url_de_sistema(pagina.url):
+                raise SessaoExpirada(f"Terminou fora do sistema: {pagina.url[:80]}")
+            config.PASTA_SESSAO.mkdir(parents=True, exist_ok=True)
+            ctx.storage_state(path=str(config.ARQ_SESSAO))
+            print(f"Login por certificado OK. Pagina: {pagina.url}")
+            pagina.wait_for_timeout(5000)
+        except SessaoExpirada as e:
+            print(f"Login por certificado FALHOU: {e}")
+        finally:
+            nav.close()
 
 
 if __name__ == "__main__":

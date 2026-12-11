@@ -1,0 +1,10 @@
+# Valores FICTICIOS liberados no varredor LGPD (ferramentas/varrer_lgpd.py).
+# Nunca colocar aqui dado real de cliente.
+# Uma entrada por linha. Valor exato; para numeros, tambem vale a comparacao so pelos digitos.
+# Linha iniciada por "re:" e expressao regular aplicada ao valor achado.
+
+123.456.789-00
+# NB sequencial usado em tests/test_gerid.py (teste de mascara), commit 71f42449
+1234567890
+re:@exemplo\.(com|org|net)$
+re:@example\.(com|org|net)$
