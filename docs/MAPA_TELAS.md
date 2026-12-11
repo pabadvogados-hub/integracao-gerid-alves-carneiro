@@ -1,10 +1,27 @@
-# Mapa das telas do GERID
+# Sessão de mapeamento (com a Dra. Fabiana, ~30 min)
 
-Preencher junto com a Dra. Fabiana, na primeira sessão, com o caminho real de cliques
-(sem prints com dados de clientes):
+1. `python -m gerid login`: ela entra com o gov.br
+2. `python -m gerid mapear`: ela navega e aperta ENTER no terminal a cada tela nova:
+   - [ ] Tela de entrada, depois do login
+   - [ ] Lista de requerimentos/tarefas do escritório (com filtro de "todos", se houver)
+   - [ ] Página 2 da lista (para o robô aprender a paginação)
+   - [ ] Um requerimento **em exigência** (onde aparecem o texto e o prazo)
+   - [ ] A aba/área de **documentos e comunicações** desse requerimento
+   - [ ] Só olhar onde fica o "Cumprir exigência". **Não clicar** (fase 2, só mapear)
+   - digitar `fim`
+3. Abrir `saida/mapa_*.md` e criar o `telas.local.json` com:
+   - `lista.url`: endereço da lista
+   - `colunas`: se algum cabeçalho real não estiver nos sinônimos
+   - `estrategia: "api"`, `api.url`, `api.caminho_lista` e `campos_api`, se o mapa mostrar uma API JSON com a lista
+   - `seguranca.posts_de_consulta`: se a lista vier por POST de pesquisa
+   - `documentos.url_detalhe` (com `{protocolo}`) ou deixar o link da linha
+4. `python -m gerid consultar --ver` e conferir o CSV com ela
 
-- [ ] Tela de entrada / escolha do sistema após o login
-- [ ] Onde ficam os requerimentos do escritório (filtros disponíveis)
-- [ ] Onde aparece a exigência e o prazo
-- [ ] Onde baixar comunicações e documentos
-- [ ] Onde se cumpre a exigência (fase 2 — só mapear, não automatizar o envio)
+Exemplo de `telas.local.json`:
+
+```json
+{
+  "lista": {"url": "https://.../tarefas"},
+  "colunas": {"protocolo": ["Nº da Tarefa"]}
+}
+```

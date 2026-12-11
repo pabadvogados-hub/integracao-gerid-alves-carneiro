@@ -1,30 +1,43 @@
-"""Primeiro login no GERID: abre o navegador, a advogada entra com gov.br (e 2 fatores)
-e a sessao fica salva em .sessao/ para as proximas consultas."""
-import os
-from pathlib import Path
+"""Login no GERID: abre o navegador, a advogada entra com gov.br (e 2 fatores) e a sessao
+fica salva em .sessao/ (fora do git). Detecta sozinho quando o login terminou."""
+from __future__ import annotations
 
-from dotenv import load_dotenv
+import time
+from urllib.parse import urlparse
+
 from playwright.sync_api import sync_playwright
 
-RAIZ = Path(__file__).resolve().parent.parent
-SESSAO = RAIZ / ".sessao" / "storage_state.json"
+from . import config
+from .navegador import caiu_no_login
 
 
-def main() -> None:
-    load_dotenv(RAIZ / ".env")
-    url = os.getenv("GERID_URL")
-    if not url:
+def main(espera_max_s: int = 600) -> None:
+    if not config.GERID_URL:
         raise SystemExit("Preencha GERID_URL no .env")
-    SESSAO.parent.mkdir(exist_ok=True)
+    config.garantir_pastas()
+    host_sistema = urlparse(config.GERID_URL).hostname or ""
     with sync_playwright() as p:
         nav = p.chromium.launch(headless=False)
-        ctx = nav.new_context()
+        ctx = nav.new_context(locale="pt-BR", timezone_id="America/Sao_Paulo")
         pagina = ctx.new_page()
-        pagina.goto(url)
-        input("Faca o login no navegador e, quando estiver dentro do sistema, aperte ENTER aqui... ")
-        ctx.storage_state(path=str(SESSAO))
+        pagina.goto(config.GERID_URL)
+        print("Faca o login no navegador (gov.br + 2 fatores). Eu detecto quando terminar...")
+        passou_pelo_login = caiu_no_login(pagina.url)
+        inicio = time.time()
+        while time.time() - inicio < espera_max_s:
+            url = pagina.url
+            if caiu_no_login(url):
+                passou_pelo_login = True
+            elif (passou_pelo_login or time.time() - inicio > 20) and (urlparse(url).hostname or "").endswith(host_sistema.split(".", 1)[-1]):
+                pagina.wait_for_timeout(4000)  # deixa o sistema terminar de carregar/gerar token
+                break
+            pagina.wait_for_timeout(1000)
+        else:
+            print("Nao detectei o fim do login automaticamente.")
+            input("Se ja estiver DENTRO do sistema, aperte ENTER para salvar a sessao... ")
+        ctx.storage_state(path=str(config.ARQ_SESSAO))
         nav.close()
-    print(f"Sessao salva em {SESSAO}")
+    print(f"Sessao salva em {config.ARQ_SESSAO}")
 
 
 if __name__ == "__main__":

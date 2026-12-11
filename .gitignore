@@ -32,3 +32,8 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+
+# Ajustes de tela do escritorio e banco local
+telas.local.json
+.dados/
+.pytest_cache/

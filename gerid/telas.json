@@ -1,0 +1,68 @@
+{
+  "_leia": "Mapa de como o robo le o GERID/PAT. Os valores abaixo sao o PADRAO; ajuste o que for do escritorio em telas.local.json (fora do git) depois de rodar 'python -m gerid mapear'.",
+
+  "estrategia": "tabela",
+
+  "lista": {
+    "url": "",
+    "aguardar_seletor": "table",
+    "seletor_tabela": "",
+    "proxima_pagina": [
+      "button[aria-label*='próxima' i]",
+      "button[aria-label*='proxima' i]",
+      "a[aria-label*='próxima' i]",
+      "li.next:not(.disabled) a",
+      "button:has-text('Próxima')"
+    ],
+    "max_paginas": 50,
+    "espera_ms": 1500
+  },
+
+  "api": {
+    "url": "",
+    "metodo": "GET",
+    "corpo": null,
+    "caminho_lista": "",
+    "pagina_param": "",
+    "tamanho_param": "",
+    "tamanho": 50,
+    "max_paginas": 50,
+    "token": {"onde": "sessionStorage", "chave": "", "campo_json": "", "header": "Authorization", "prefixo": "Bearer "}
+  },
+
+  "campos_api": {},
+
+  "colunas": {
+    "protocolo": ["protocolo", "nº do requerimento", "numero do requerimento", "requerimento", "tarefa", "nº tarefa", "codigo", "id"],
+    "servico": ["serviço", "servico", "benefício", "beneficio", "espécie", "especie", "tipo"],
+    "requerente": ["requerente", "interessado", "nome", "segurado", "titular", "cidadão", "cidadao"],
+    "cpf": ["cpf", "cpf do requerente", "documento"],
+    "status": ["status", "situação", "situacao", "estado", "fase"],
+    "data_entrada": ["data de entrada", "data da solicitação", "data da solicitacao", "data do requerimento", "der", "abertura", "criação", "criacao", "data"],
+    "ultima_atualizacao": ["última atualização", "ultima atualizacao", "atualização", "atualizacao", "data da última movimentação", "movimentação", "movimentacao"],
+    "prazo": ["prazo", "prazo para cumprimento", "data limite", "vencimento", "prazo da exigência", "prazo da exigencia"],
+    "unidade": ["unidade", "aps", "agência", "agencia", "órgão", "orgao"]
+  },
+
+  "status": {
+    "exigencia": ["exigência", "exigencia", "pendente de cumprimento", "aguardando cumprimento", "aguardando documentação", "aguardando documentacao", "cumprir exigência", "cumprir exigencia"],
+    "concedido": ["deferido", "concedido", "concluído - deferido", "concluida - deferida"],
+    "indeferido": ["indeferido", "negado", "concluída - indeferida", "concluida - indeferida"],
+    "cancelado": ["cancelado", "cancelada", "desistência", "desistencia", "arquivado"],
+    "concluido": ["concluído", "concluido", "concluída", "concluida", "finalizado", "encerrado"],
+    "analise": ["em análise", "em analise", "pendente", "aguardando análise", "aguardando analise", "em andamento", "em processamento", "aguardando", "agendado"]
+  },
+
+  "documentos": {
+    "url_detalhe": "",
+    "seletor_link_detalhe": "",
+    "textos_download": ["Baixar", "Download", "Imprimir", "Visualizar documento", "Comprovante", "Carta"],
+    "max_por_requerimento": 15
+  },
+
+  "seguranca": {
+    "_leia": "Trava anti-protocolo: o robo NUNCA clica/envia nada com estes textos e NUNCA faz POST fora da lista posts_de_consulta.",
+    "textos_proibidos": ["cumprir exigência", "cumprir exigencia", "enviar", "protocolar", "confirmar", "assinar", "anexar", "novo requerimento", "salvar", "desistir", "cancelar requerimento", "excluir", "concluir"],
+    "posts_de_consulta": []
+  }
+}
